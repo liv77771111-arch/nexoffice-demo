@@ -291,7 +291,7 @@ const LS_DATA = 'fuel-ledger-local-v1', LS_UI = 'fuel-ledger-ui-v1';
 
 const PAGES = [
   { g: 'Щоденна робота', items: [['overview', 'Огляд'], ['waybills', 'Шляхові листи'], ['refuels', 'Заправки']] },
-  { g: 'Аналітика', items: [['reports', 'Звіти по пальному'], ['costs', 'Собівартість км'], ['tender', 'Тендерний калькулятор']] },
+  { g: 'Аналітика', items: [['reports', 'Звіти по пальному'], ['costs', 'Собівартість км'], ['tender', 'Калькулятор вартості']] },
   { g: 'Довідники', items: [['vehicles', 'Машини'], ['drivers', 'Водії']] },
   { g: 'Система', items: [['method', 'Як рахується'], ['exchange', 'Імпорт і 1С'], ['params', 'Параметри']] }
 ];
@@ -927,7 +927,7 @@ function tenderResultHtml(t) {
     ${line('Добові водія', uah(r.perDiem), `${fmt(r.days)} дн. × ${uah(n0(P.perDiem))}`)}
     ${r.other ? line('Платні дороги, інше', uah(r.other)) : ''}
     <div class="cl total"><span class="t">Собівартість рейсу</span><span class="r">${uah(r.cost)}</span><span class="f">${r.costPerKm != null ? fmt(r.costPerKm, 2) + ' грн за км пробігу' : ''}</span></div>
-    <div class="cl total"><span class="t">Ціна для тендера${t.vat ? ' без ПДВ' : ''}</span><span class="r">${uah(r.price)}</span><span class="f">рентабельність ${fmt(n0(t.margin), 1)}% · прибуток ${uah(r.profit)}${r.pricePerKmL != null ? ' · ' + fmt(r.pricePerKmL, 2) + ' грн/км з вантажем' : ''}</span></div>
+    <div class="cl total"><span class="t">Ціна рейсу${t.vat ? ' без ПДВ' : ''}</span><span class="r">${uah(r.price)}</span><span class="f">рентабельність ${fmt(n0(t.margin), 1)}% · прибуток ${uah(r.profit)}${r.pricePerKmL != null ? ' · ' + fmt(r.pricePerKmL, 2) + ' грн/км з вантажем' : ''}</span></div>
     ${t.vat ? `<div class="cl total"><span class="t">Ціна з ПДВ ${fmt(n0(P.vatPct), 0)}%</span><span class="r">${uah(r.total)}</span></div>` : ''}
   </div>`;
 }
@@ -936,9 +936,9 @@ PAGE_FN.tender = () => {
   const t = S.ui.tender;
   const vehChoices = [...S.vehicles.map(v => [v.id, v.plate + (v.model ? ' · ' + v.model : '')]), ...MODEL_PRESETS.map(p => ['preset:' + p.key, 'Типова: ' + p.label])];
   const isPreset = String(t.vehicle).startsWith('preset:');
-  let h = ph('Тендерний калькулятор', 'Собівартість рейсу і ціна з потрібною рентабельністю. Рахує за нормами і витратами обраної машини.');
+  let h = ph('Калькулятор вартості рейсу', 'Собівартість рейсу і ціна з потрібною рентабельністю. Рахує за нормами і витратами обраної машини.');
   h += `<div class="method-grid"><section class="card"><h2>Умови рейсу</h2><div style="display:flex;flex-direction:column;gap:12px">
-    <div class="field"><label for="t_name">Назва (маршрут або тендер)</label><input id="t_name" data-tf="name" value="${esc(t.name)}" placeholder="Черкаси – Львів, продукти"></div>
+    <div class="field"><label for="t_name">Назва (маршрут або замовлення)</label><input id="t_name" data-tf="name" value="${esc(t.name)}" placeholder="Черкаси – Львів, продукти"></div>
     <div class="g2"><div class="field"><label for="t_vehicle">Машина</label><select id="t_vehicle" data-tf="vehicle">${optList(vehChoices, t.vehicle)}</select></div>
     ${isPreset ? `<div class="field"><label for="t_trailer">Напівпричіп</label><select id="t_trailer" data-tf="trailer">${optList(Object.keys(TRAILERS).map(k => [k, k]), t.trailer)}</select></div>` : '<div></div>'}</div>
     <div class="g2">${tf('kmLoaded', 'Пробіг з вантажем, км', t)}${tf('kmEmpty', 'Порожній пробіг, км', t, 'подача і повернення')}</div>
@@ -1007,7 +1007,7 @@ PAGE_FN.method = () => {
              + Пробіг × (Водій + ТО/ремонт + Шини), грн/км
              + Постійні витрати/міс × місяців періоду
 Грн/км       = Собівартість ÷ Пробіг</div>
-    <p>Тендерний калькулятор рахує так само, але для запланованого рейсу: пальне за нормою, постійні витрати за дні рейсу, плюс добові водія і платні дороги. Ціна = собівартість × (1 + рентабельність%).</p>
+    <p>Калькулятор вартості рейсу рахує так само, але для запланованого рейсу: пальне за нормою, постійні витрати за дні рейсу, плюс добові водія і платні дороги. Ціна = собівартість × (1 + рентабельність%).</p>
     <p>Пробіг береться з GPS, якщо він внесений, інакше з одометра. Основне джерело змінюється в параметрах.</p>
   </div></section></div>`;
   return h;
@@ -1315,7 +1315,7 @@ PAGE_FN.params = () => {
   if (!S.paramsSaved) h += `<div class="banner info">Зараз діють значення за замовчуванням. Перевірте їх і збережіть.</div>`;
   h += `<div class="cols"><section class="card"><fieldset><legend>Загальні</legend>
     ${fld('pp_company', 'Назва підприємства', P.company, { hint: 'Показується в меню' })}
-    ${pf('fuelPrice', 'Ціна дизельного пального, грн/л', 'Для заправок без ціни і для тендерного калькулятора', '0.01')}
+    ${pf('fuelPrice', 'Ціна дизельного пального, грн/л', 'Для заправок без ціни і для калькулятора вартості рейсу', '0.01')}
     <div class="field"><label for="pp_kmSource">Основне джерело пробігу</label><select id="pp_kmSource" ${W() ? '' : 'disabled'}>${optList([['gps', 'GPS (якщо внесено), інакше одометр'], ['odo', 'Одометр (якщо внесено), інакше GPS']], P.kmSource)}</select></div>
     ${pf('tolerancePct', 'Допустиме відхилення від норми, ±%', 'У цих межах статус «В нормі»', '0.1')}
   </fieldset></section>
@@ -1328,7 +1328,7 @@ PAGE_FN.params = () => {
     <p class="fs-note">Застосовується лише для машин зі способом нормування «Методика № 43».</p>
   </fieldset></section>
   <section class="card"><fieldset><legend>Витрати для собівартості</legend>
-    <p class="fs-note">Значення для нових машин і типових машин у тендерному калькуляторі. Заповніть фактичними даними підприємства.</p>
+    <p class="fs-note">Значення для нових машин і типових машин у калькуляторі вартості рейсу. Заповніть фактичними даними підприємства.</p>
     <div class="g2">${pf('defDriverPayPerKm', 'Оплата водія, грн/км', null, '0.01')}${pf('defMaintPerKm', 'ТО і ремонт, грн/км', null, '0.01')}
     ${pf('defTiresPerKm', 'Шини, грн/км', null, '0.01')}${pf('defFixedMonthly', 'Постійні витрати машини, грн/міс', 'Страхування, амортизація, стоянка, зв’язок', '1')}
     ${pf('perDiem', 'Добові водія, грн/доба', null, '1')}${pf('vatPct', 'ПДВ, %', null, '0.1')}</div>
